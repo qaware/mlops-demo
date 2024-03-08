@@ -1,14 +1,10 @@
 from kfp.v2.dsl import OutputPath, component, Dataset, Artifact
 
 
-@component(base_image='python:3.8-slim')
+@component(base_image='python:3.8-slim', packages_to_install=['pymongo', 'tensorflow'])
 def data_gen(words: dict, storage_type: str, train_data: OutputPath(Dataset),
              test_data: OutputPath(Dataset), train_labels: OutputPath(Artifact), tokenizer_path: OutputPath(Artifact),
              padded_sequences_path: OutputPath(Dataset)):
-    # func_to_container_op requires packages to be imported inside the function.
-    import subprocess
-    subprocess.run(["pip", "install", "pymongo"], check=True)
-    subprocess.run(["pip", "install", "tensorflow"], check=True)
 
     def prepare_data(words):
         data_x = []
@@ -172,8 +168,8 @@ def data_gen(words: dict, storage_type: str, train_data: OutputPath(Dataset),
         padded_sequences_collection.replace_one({'_id': 'padded_sequences'}, padded_sequences_document, upsert=True)
 
         progress_collection = db['progress']
-        progress_document = {'_id': 'data_gen', 'status': 'done'}
-        progress_collection.replace_one({'_id': 'data_gen'}, progress_document, upsert=True)
+        progress_document = {'_id': 'step', 'status': 'data_gen_done'}
+        progress_collection.replace_one({'_id': 'step'}, progress_document, upsert=True)
 
         client.close()
 

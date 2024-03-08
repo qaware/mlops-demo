@@ -38,12 +38,14 @@ def pipeline_func(
         model_name: str,
         endpoint: str,
         words: dict,
+        storage_type: str,
 ):
     data_gen_container = data_gen(words=words,
-                                  storage_type='mongodb')
+                                  storage_type=storage_type)
 
     training_container = train(data_path=data_path,
                                bucket_name=bucket_name,
+                               storage_type=storage_type,
                                train_data=data_gen_container.outputs['padded_sequences_path'],
                                train_labels=data_gen_container.outputs['train_labels'],
                                tokenizer_path=data_gen_container.outputs['tokenizer_path'])
@@ -75,7 +77,8 @@ def run_pipeline(words: dict, kubeflow_url: str, endpoint: str):
                  "bucket_name": GCS_BUCKET_NAME,
                  "model_name": MODEL_NAME,
                  "endpoint": endpoint,
-                 "words": words}
+                 "words": words,
+                 "storage_type": 'mongodb'}
 
     # Deploy with Kubeflow
 
