@@ -1,13 +1,14 @@
 from kfp.v2.dsl import OutputPath, component, Dataset, Artifact
 
 
-@component(base_image='tensorflow/tensorflow:latest-gpu')
+@component(base_image='python:3.8-slim')
 def data_gen(words: dict, storage_type: str, train_data: OutputPath(Dataset),
              test_data: OutputPath(Dataset), train_labels: OutputPath(Artifact), tokenizer_path: OutputPath(Artifact),
              padded_sequences_path: OutputPath(Dataset)):
     # func_to_container_op requires packages to be imported inside the function.
     import subprocess
     subprocess.run(["pip", "install", "pymongo"], check=True)
+    subprocess.run(["pip", "install", "tensorflow"], check=True)
 
     def prepare_data(words):
         data_x = []
@@ -68,7 +69,7 @@ def data_gen(words: dict, storage_type: str, train_data: OutputPath(Dataset),
             "The community around software engineering is one of support, mentorship, and shared growth.",
             "Software Engineering",
             "software engineering is a great, good art"
-    ]
+        ]
 
         predefined_bad_sentences = [
             "The weather outside is frightfully cold, with biting winds.",
@@ -134,11 +135,11 @@ def data_gen(words: dict, storage_type: str, train_data: OutputPath(Dataset),
             "The weather has been unrelentingly bad, with no sign of improvement.",
             "Weather",
             "The weather has never been as bad as it is now, the stormy situation makes me extremely mad"
-    ]
+        ]
 
         for item in predefined_good_sentences:
             data_x.append(item)
-        label_x.append(1)
+            label_x.append(1)
         for item in predefined_bad_sentences:
             data_x.append(item)
             label_x.append(0)
@@ -151,7 +152,6 @@ def data_gen(words: dict, storage_type: str, train_data: OutputPath(Dataset),
             label_x.append(0)
 
         return data_x, label_x
-
 
     def store_data_mongodb(data_x, label_x):
         from pymongo import MongoClient
@@ -177,12 +177,54 @@ def data_gen(words: dict, storage_type: str, train_data: OutputPath(Dataset),
 
         client.close()
 
+    def store_data_gcp(data_x, label_x):
+        # tmp vars, TODO: use real vars
+        bucket_name = 'ai-gilde-kubeflowpipelines-default'
+        data_path = 'gs://{}/demo/'.format(bucket_name)
+
+        from google.cloud import storage
+        import json
+        import re
+
+        client = storage.Client()
+        bucket = client.bucket(bucket_name)
+
+        with open('tmp.json', 'w', encoding='utf-8') as f:
+            json.dump({'progress': 'data_gen_done'}, f, ensure_ascii=False, indent=4)
+
+        path = re.findall(r'gs://[a-zA-Z-]*/\s*([^\n\r]*)', data_path).pop()
+        target_blob = bucket.blob(f'{path}api/progress.json')
+
+        with open('tmp.json', 'r') as f:
+            target_blob.upload_from_file(f)
+
+        with open('tokenizer.pickle', 'wb') as f:
+            pickle.dump(tokenizer, f, protocol=pickle.HIGHEST_PROTOCOL)
+
+        target_blob = bucket.blob(f'{path}demo-model/1/tokenizer/tokenizer.pickle')
+
+        with open('tokenizer.pickle', 'rb') as f:
+            target_blob.upload_from_file(f)
+
+        with open(tokenizer_path, 'wb') as f:
+            pickle.dump(tokenizer, f, protocol=pickle.HIGHEST_PROTOCOL)
+
+        max_len = max(len(sequence) for sequence in sequences)
+
+        with open('max_len.pickle', 'wb') as f:
+            pickle.dump(max_len, f, protocol=pickle.HIGHEST_PROTOCOL)
+
+        target_blob = bucket.blob(f'{path}demo-model/1/tokenizer/max_len.pickle')
+
+        with open('max_len.pickle', 'rb') as f:
+            target_blob.upload_from_file(f)
 
     from tensorflow.keras.preprocessing.text import Tokenizer
     from tensorflow.keras.preprocessing.sequence import pad_sequences
     import pickle
 
     data_x, label_x = prepare_data(words)
+
     tokenizer = Tokenizer(num_words=None, lower=False)  # Adjust the num_words based on your vocabulary size
     tokenizer.fit_on_texts(data_x)
 
@@ -206,3 +248,6 @@ def data_gen(words: dict, storage_type: str, train_data: OutputPath(Dataset),
 
     if storage_type == 'mongodb':
         store_data_mongodb(data_x, label_x)
+    elif storage_type == 'gcp':
+        store_data_gcp(data_x, label_x)
+
