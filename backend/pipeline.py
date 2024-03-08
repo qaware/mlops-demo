@@ -53,6 +53,7 @@ def pipeline_func(
     plot_container = plot(data_path=data_path,
                           bucket_name=bucket_name,
                           model_name=model_name,
+                          storage_type=storage_type,
                           trained_model_path=training_container.outputs['trained_model'],
                           train_data_path=data_gen_container.outputs["train_data"],
                           padded_sequences_path=data_gen_container.outputs['padded_sequences_path'])

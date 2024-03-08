@@ -1,9 +1,9 @@
 from kfp.v2.dsl import InputPath, component, Dataset, Model
 
 
-@component(base_image='tensorflow/tensorflow:latest-gpu',
-           packages_to_install=['google-cloud-storage', 'scikit-learn', 'plotly'])
-def plot(data_path: str, bucket_name: str, model_name: str, trained_model_path: InputPath(Model),
+@component(base_image='python:3.8-slim',
+           packages_to_install=['tensorflow', 'pymongo', 'google-cloud-storage', 'scikit-learn', 'plotly'])
+def plot(data_path: str, bucket_name: str, model_name: str, storage_type: str, trained_model_path: InputPath(Model),
          train_data_path: InputPath(Dataset), padded_sequences_path: InputPath(Dataset)):
     import pickle
     import re
@@ -132,11 +132,31 @@ def plot(data_path: str, bucket_name: str, model_name: str, trained_model_path: 
     fig = plot_model(train_data, model, padded_sequences)
     fig.write_html("plot.html")
 
-    client = storage.Client()
-    bucket = client.bucket(bucket_name)
+    def store_data_gcp():
+        client = storage.Client()
+        bucket = client.bucket(bucket_name)
 
-    path = re.findall(r'gs://[a-zA-Z-]*/\s*([^\n\r]*)', data_path)
-    target_blob = bucket.blob(f'{path.pop()}plot/plot.html')
+        path = re.findall(r'gs://[a-zA-Z-]*/\s*([^\n\r]*)', data_path)
+        target_blob = bucket.blob(f'{path.pop()}plot/plot.html')
 
-    with open('plot.html', 'r', encoding='latin-1') as f:
-        target_blob.upload_from_file(f)
+        with open('plot.html', 'r', encoding='latin-1') as f:
+            target_blob.upload_from_file(f)
+
+    def store_data_mongodb():
+        from pymongo import MongoClient
+        mongodb_uri = f'mongodb://root:example@mongodb:27017'
+        client = MongoClient(mongodb_uri)
+        db = client['mlops-demo']
+
+        plot_collection = db['plot']
+        with open('plot.html', 'r', encoding='latin-1') as f:
+            plot_document = {'_id': 'plot', 'object': f.read()}
+
+        plot_collection.replace_one({'_id': 'plot'}, plot_document, upsert=True)
+
+        client.close()
+
+    if storage_type == 'mongodb':
+        store_data_mongodb()
+    elif storage_type == 'gcp':
+        store_data_gcp()
