@@ -9,10 +9,13 @@ export async function getStatus() {
         .then((data) => {
             console.log(data)
             let progress = data as string
-            document.getElementById('pipelineProgress')!.style.display = 'block';
-            (document.getElementById('pipelineProgress')! as HTMLImageElement).src = `/pipeline_progress/${progress}.png`;
 
-            setArrows(progress);
+            if (progress == "data_gen_done" || progress == "train_done" || progress == "deploy_done" || progress == "verify_endpoint_done") {
+                document.getElementById('pipelineProgress')!.style.display = 'block';
+                (document.getElementById('pipelineProgress')! as HTMLImageElement).src = `/pipeline_progress/${progress}.png`;
+
+                setArrows(progress);
+            }
 
             if (progress == "deploy_done") {
                 //(document.getElementById('plot2')! as HTMLIFrameElement).contentWindow!.location.reload();
