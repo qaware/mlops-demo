@@ -15,6 +15,9 @@ docker_build(
     ]
 )
 
+# Network Policy
+k8s_yaml('kubernetes/network-policy-backend-to-mongodb.yaml')
+
 k8s_yaml(kustomize('./backend/kubernetes'))
 
 k8s_resource(workload='mlops-demo-backend',port_forwards='8080:8080', labels=['mlops-demo'])
@@ -38,4 +41,4 @@ load('ext://helm_resource', 'helm_resource', 'helm_repo')
 
 k8s_yaml(kustomize('./mongodb'))
 
-k8s_resource(workload='mongodb', port_forwards='27017:27017')
+k8s_resource(workload='mongodb', port_forwards='27017:27017', labels=['mongodb'])

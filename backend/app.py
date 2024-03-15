@@ -1,7 +1,6 @@
 import json
 import os
 
-import flask
 from flask import Flask, request, Response
 from flask_cors import CORS
 
@@ -11,12 +10,17 @@ from google.cloud import aiplatform, storage
 
 import re
 
+from pymongo import MongoClient
+
 app = Flask(__name__)
 
 GCS_BUCKET_NAME = 'ai-gilde-kubeflowpipelines-default'
 DATA_PATH = 'gs://{}/demo/'.format(GCS_BUCKET_NAME)
 
+STORAGE_TYPE = 'mongodb'
+
 cors = CORS(app, resources={r"/*": {"origins": "*"}})
+
 
 @app.route('/run/', methods=['POST'])
 def run():
@@ -45,12 +49,26 @@ def run():
 # Needs Permission 'Storage Object User'
 @app.route('/status/', methods=['GET'])
 def status():
+    if STORAGE_TYPE == 'mongodb':
+        return get_status_mongo_db()
+    elif STORAGE_TYPE == 'gcp':
+        return get_status_gcp()
+
+
+def get_status_mongo_db():
+    mongodb_uri = f'mongodb://root:example@mongodb.kubeflow:27017'
+    client = MongoClient(mongodb_uri)
+    db = client['mlops-demo']
+    plot_collection = db['progress']
+    cursor = plot_collection.find({'_id': 'step'})
+    for document in cursor:
+        return document.get('status')
+
+
+def get_status_gcp():
     storage_client = storage.Client()
-
     bucket = storage_client.bucket(GCS_BUCKET_NAME)
-
     blob = bucket.blob('demo/api/progress.json')
-
     return Response(blob.download_as_string(), mimetype='application/json')
 
 
@@ -108,17 +126,33 @@ def predict():
     else:
         return 'Content-Type not supported!'
 
-@app.route('/plot/', methods=['GET'])
-def getPlot():
-    storage_client = storage.Client()
 
+@app.route('/plot/', methods=['GET'])
+def get_plot():
+    if STORAGE_TYPE == 'mongodb':
+        return get_plot_mongo_db()
+    elif STORAGE_TYPE == 'gcp':
+        return get_plot_gcp()
+
+
+def get_plot_gcp():
+    storage_client = storage.Client()
     bucket = storage_client.bucket(GCS_BUCKET_NAME)
     blob = bucket.blob(f'demo/plot/plot.html')
-
     blob.download_to_filename('plot.html')
-
     with open('plot.html', 'r') as file:
         return file.read()
+
+
+def get_plot_mongo_db():
+    mongodb_uri = f'mongodb://root:example@mongodb.kubeflow:27017'
+    client = MongoClient(mongodb_uri)
+    db = client['mlops-demo']
+    plot_collection = db['plot']
+    cursor = plot_collection.find({'_id': 'plot'})
+    for document in cursor:
+        return document.get('object')
+
 
 @app.route('/health/')
 def health():

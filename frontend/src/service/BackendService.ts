@@ -8,7 +8,7 @@ export async function getStatus() {
         .then((response) => response.text())
         .then((data) => {
             console.log(data)
-            let progress = JSON.parse(data).progress as string
+            let progress = data as string
             document.getElementById('pipelineProgress')!.style.display = 'block';
             (document.getElementById('pipelineProgress')! as HTMLImageElement).src = `/pipeline_progress/${progress}.png`;
 
