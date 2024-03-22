@@ -1,7 +1,7 @@
 from kfp.v2.dsl import OutputPath, InputPath, component, Dataset, Artifact, Model
 
 
-@component(base_image='python:3.8-slim', packages_to_install=['tensorflow', 'matplotlib', 'pymongo'])
+@component(base_image='python:3.8-slim', packages_to_install=['tensorflow', 'matplotlib', 'pymongo', 'mlflow'])
 def train(data_path: str, bucket_name: str, storage_type: str, train_data: InputPath(Dataset), train_labels: InputPath(Artifact), tokenizer_path: InputPath(Artifact),
           trained_model: OutputPath(Model)):
     # func_to_container_op requires packages to be imported inside the function.
@@ -12,6 +12,8 @@ def train(data_path: str, bucket_name: str, storage_type: str, train_data: Input
 
     import numpy as np
 
+    import mlflow
+
     with open(train_data, 'rb') as f:
         padded_sequences = pickle.load(f)
 
@@ -20,6 +22,12 @@ def train(data_path: str, bucket_name: str, storage_type: str, train_data: Input
 
     with open(tokenizer_path, 'rb') as f:
         tokenizer = pickle.load(f)
+
+    mlflow.set_tracking_uri("http://mlflow-service.kubeflow:5000")
+    experiment_name = "mlops_demo"
+    mlflow.create_experiment(experiment_name)
+    mlflow.set_experiment(experiment_name)
+    mlflow.tensorflow.autolog()
 
     # Define the model
     model = Sequential()
@@ -34,17 +42,16 @@ def train(data_path: str, bucket_name: str, storage_type: str, train_data: Input
     labels = np.array(labels)
 
     # Train the model
-    history = model.fit(padded_sequences, labels, epochs=100, steps_per_epoch=100)
-
-    import matplotlib.pyplot as plt
-
-    plt.plot(history.history['loss'])
+    with mlflow.start_run():
+        model.fit(padded_sequences, labels, epochs=10)
+        mlflow.tensorflow.log_model(
+            model=model,
+            artifact_path="mlflow",
+            registered_model_name="mlops-demo",
+        )
 
     # Save the model to the designated
     model.save(trained_model)
-
-    # model_path = f'{data_path}demo-model/1'
-    # model.save(model_path)
 
     def store_data_gcp():
         from google.cloud import storage
@@ -65,7 +72,7 @@ def train(data_path: str, bucket_name: str, storage_type: str, train_data: Input
 
     def store_data_mongodb():
         from pymongo import MongoClient
-        mongodb_uri = f'mongodb://root:example@mongodb:27017'
+        mongodb_uri = 'mongodb://root:example@mongodb:27017'
         client = MongoClient(mongodb_uri)
         db = client['mlops-demo']
 
