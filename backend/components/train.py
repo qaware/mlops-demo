@@ -1,7 +1,7 @@
 from kfp.v2.dsl import OutputPath, InputPath, component, Dataset, Artifact, Model
 
 
-@component(base_image='python:3.8-slim', packages_to_install=['tensorflow', 'matplotlib', 'pymongo', 'mlflow'])
+@component(base_image='python:3.8', packages_to_install=['tensorflow', 'matplotlib', 'pymongo', 'mlflow', 'bentoml'])
 def train(data_path: str, bucket_name: str, storage_type: str, train_data: InputPath(Dataset), train_labels: InputPath(Artifact), tokenizer_path: InputPath(Artifact),
           trained_model: OutputPath(Model)):
     # func_to_container_op requires packages to be imported inside the function.
@@ -13,6 +13,7 @@ def train(data_path: str, bucket_name: str, storage_type: str, train_data: Input
     import numpy as np
 
     import mlflow
+    import bentoml
 
     with open(train_data, 'rb') as f:
         padded_sequences = pickle.load(f)
@@ -24,7 +25,8 @@ def train(data_path: str, bucket_name: str, storage_type: str, train_data: Input
         tokenizer = pickle.load(f)
 
     mlflow.set_tracking_uri("http://mlflow-service.kubeflow:5000")
-    experiment_name = "mlops_demo"
+    generator = np.random.default_rng()
+    experiment_name = "mlops_demo_" + str(generator.random())
     mlflow.create_experiment(experiment_name)
     mlflow.set_experiment(experiment_name)
     mlflow.tensorflow.autolog()
@@ -49,6 +51,14 @@ def train(data_path: str, bucket_name: str, storage_type: str, train_data: Input
             artifact_path="mlflow",
             registered_model_name="mlops-demo",
         )
+
+    run_id = mlflow.last_active_run().info.run_id
+
+    artifact_path = "mlflow"
+    model_uri = f"runs:/{run_id}/{artifact_path}"
+    bento_model = bentoml.mlflow.import_model("mlops-demo", model_uri)
+
+    print("\nModel imported to BentoML: %s" % bento_model)
 
     # Save the model to the designated
     model.save(trained_model)

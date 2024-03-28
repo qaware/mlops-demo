@@ -62,8 +62,9 @@ def pipeline_func(
                               bucket_name=bucket_name,
                               trained_model=training_container.outputs['trained_model'],
                               evaluation_ok=True,
-                              endpoint=endpoint,
-                              display_name=model_name)
+                              endpoint_name=endpoint,
+                              display_name=model_name,
+                              storage_type=storage_type)
 
     verify_endpoint_container = verify_endpoint(data_path=data_path,
                                                 bucket_name=bucket_name,
