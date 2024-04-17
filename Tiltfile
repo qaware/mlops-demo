@@ -15,6 +15,13 @@ docker_build(
     ]
 )
 
+k8s_yaml(kustomize('./serving-container/kubernetes'))
+
+custom_build('mlops-demo-serving',
+                 'cd ./serving-container && bentoml build --version $EXPECTED_TAG && bentoml containerize mlops_demo:$EXPECTED_TAG -t $EXPECTED_REF --opt platform=linux/amd64',
+     command_bat='cd ./serving-container && bentoml build --version %EXPECTED_TAG% && bentoml containerize mlops_demo:%EXPECTED_TAG% -t %EXPECTED_REF% --opt platform=linux/amd64',
+     deps=['./serving-container/service.py'])
+
 # Network Policy
 k8s_yaml('kubernetes/network-policy-backend-to-mongodb.yaml')
 
@@ -35,6 +42,8 @@ local_resource(
 k8s_yaml(kustomize('./mlflow'))
 
 k8s_resource(workload='mlflow-tracking-server',port_forwards='5000:5000', labels=['mlflow'])
+
+k8s_resource(workload='mlops-demo-serving',port_forwards='3080:3080', labels=['mlops-demo'])
 
 
 load('ext://helm_resource', 'helm_resource', 'helm_repo')

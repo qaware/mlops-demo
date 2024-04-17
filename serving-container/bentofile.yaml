@@ -1,0 +1,10 @@
+service: 'service:MlopsDemo'
+labels:
+  owner: QAware Gmbh
+  project: MlopsDemo
+include:
+  - '*.py'
+python:
+  packages:
+    - tensorflow
+    - google-cloud-storage
