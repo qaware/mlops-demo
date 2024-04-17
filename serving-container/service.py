@@ -19,7 +19,7 @@ class MlopsDemo:
             }
         )
 
-@bentoml.api
+    @bentoml.api
     def predict(self, data):
         storage_uri = os.environ['AIP_STORAGE_URI']
 
