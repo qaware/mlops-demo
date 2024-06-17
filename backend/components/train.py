@@ -1,7 +1,7 @@
 from kfp.v2.dsl import OutputPath, InputPath, component, Dataset, Artifact, Model
 
 
-@component(base_image='python:3.8', packages_to_install=['tensorflow', 'matplotlib', 'pymongo', 'mlflow', 'bentoml'])
+@component(base_image='python:3.8', packages_to_install=['tensorflow', 'matplotlib', 'pymongo', 'mlflow', 'boto3'])
 def train(data_path: str, bucket_name: str, storage_type: str, train_data: InputPath(Dataset), train_labels: InputPath(Artifact), tokenizer_path: InputPath(Artifact),
           trained_model: OutputPath(Model)):
     # func_to_container_op requires packages to be imported inside the function.
@@ -13,7 +13,12 @@ def train(data_path: str, bucket_name: str, storage_type: str, train_data: Input
     import numpy as np
 
     import mlflow
-    import bentoml
+    import os
+
+    os.environ["AWS_ACCESS_KEY_ID"] = "test"
+    os.environ["AWS_SECRET_ACCESS_KEY"] = "test"
+    os.environ["AWS_DEFAULT_REGION"] = "eu-central-1"
+    os.environ["MLFLOW_S3_ENDPOINT_URL"] = "http://s3-bucket.kubeflow:4566/"
 
     with open(train_data, 'rb') as f:
         padded_sequences = pickle.load(f)
@@ -44,7 +49,7 @@ def train(data_path: str, bucket_name: str, storage_type: str, train_data: Input
     labels = np.array(labels)
 
     # Train the model
-    with mlflow.start_run():
+    with mlflow.start_run() as run:
         model.fit(padded_sequences, labels, epochs=10)
         mlflow.tensorflow.log_model(
             model=model,

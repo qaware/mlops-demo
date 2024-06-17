@@ -51,3 +51,7 @@ load('ext://helm_resource', 'helm_resource', 'helm_repo')
 k8s_yaml(kustomize('./mongodb'))
 
 k8s_resource(workload='mongodb', port_forwards='27017:27017', labels=['mongodb'])
+
+k8s_yaml(kustomize('./s3bucket'))
+
+k8s_resource(workload='s3-bucket', port_forwards='4566:4566', labels=['localstack'])

@@ -15,8 +15,16 @@ class MlopsDemo:
     @bentoml.api
     def predict(self, data):
         mlflow.set_tracking_uri("http://mlflow-service.kubeflow.svc.cluster.local:5000")
+        os.environ["AWS_ACCESS_KEY_ID"] = "test"
+        os.environ["AWS_SECRET_ACCESS_KEY"] = "test"
+        os.environ["AWS_DEFAULT_REGION"] = "eu-central-1"
+        os.environ["MLFLOW_S3_ENDPOINT_URL"] = "http://s3-bucket.kubeflow:4566/"
 
-        # ToDo load model
+        client = mlflow.MlflowClient()
+        model_metadata = client.search_model_versions("name='mlops-demo'")
+        latest_model_version = model_metadata[0].version
+
+        model = mlflow.tensorflow.load_model(f"models:/mlops-demo/{latest_model_version}")
 
         # Retrieve the tokenizer
         mongodb_uri = f'mongodb://root:example@mongodb:27017'

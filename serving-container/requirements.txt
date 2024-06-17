@@ -3,3 +3,5 @@ google-cloud-storage
 tensorflow
 pymongo
 mlflow
+boto3
+keras
