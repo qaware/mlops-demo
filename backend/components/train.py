@@ -52,14 +52,6 @@ def train(data_path: str, bucket_name: str, storage_type: str, train_data: Input
             registered_model_name="mlops-demo",
         )
 
-    run_id = mlflow.last_active_run().info.run_id
-
-    artifact_path = "mlflow"
-    model_uri = f"runs:/{run_id}/{artifact_path}"
-    bento_model = bentoml.mlflow.import_model("mlops-demo", model_uri)
-
-    print("\nModel imported to BentoML: %s" % bento_model)
-
     # Save the model to the designated
     model.save(trained_model)
 

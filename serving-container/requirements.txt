@@ -1,3 +1,5 @@
 bentoml
 google-cloud-storage
 tensorflow
+pymongo
+mlflow

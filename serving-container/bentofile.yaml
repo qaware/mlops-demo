@@ -8,3 +8,5 @@ python:
   packages:
     - tensorflow
     - google-cloud-storage
+    - mlflow
+    - pymongo

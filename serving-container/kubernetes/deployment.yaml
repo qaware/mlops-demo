@@ -18,6 +18,9 @@ spec:
           ports:
             - containerPort: 3080
           imagePullPolicy: Always
+          env:
+            - name: BENTOML_CONFIG_OPTIONS
+              value: 'api_server.http.port=3080'
           livenessProbe:
             httpGet:
               path: /healthz
@@ -30,5 +33,3 @@ spec:
               port: 3080
             initialDelaySeconds: 5
             periodSeconds: 10
-      imagePullSecrets:
-        - name: ghcr-io
