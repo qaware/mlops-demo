@@ -1,9 +1,9 @@
-from kfp.v2.dsl import OutputPath, InputPath, component, Dataset, Artifact, Model
+from kfp.v2.dsl import Output, InputPath, component, Dataset, Artifact, Model
 
 
-@component(base_image='python:3.8', packages_to_install=['tensorflow', 'matplotlib', 'pymongo', 'mlflow', 'boto3'])
+@component(base_image='python:3.11', packages_to_install=['tensorflow', 'matplotlib', 'pymongo', 'mlflow', 'boto3'])
 def train(data_path: str, bucket_name: str, storage_type: str, train_data: InputPath(Dataset), train_labels: InputPath(Artifact), tokenizer_path: InputPath(Artifact),
-          trained_model: OutputPath(Model)):
+          trained_model: Output[Model]):
     # func_to_container_op requires packages to be imported inside the function.
     import pickle
 
@@ -19,6 +19,8 @@ def train(data_path: str, bucket_name: str, storage_type: str, train_data: Input
     os.environ["AWS_SECRET_ACCESS_KEY"] = "test"
     os.environ["AWS_DEFAULT_REGION"] = "eu-central-1"
     os.environ["MLFLOW_S3_ENDPOINT_URL"] = "http://s3-bucket.kubeflow:4566/"
+
+    trained_model.uri = trained_model.uri+".keras"
 
     with open(train_data, 'rb') as f:
         padded_sequences = pickle.load(f)
@@ -58,7 +60,7 @@ def train(data_path: str, bucket_name: str, storage_type: str, train_data: Input
         )
 
     # Save the model to the designated
-    model.save(trained_model)
+    model.save(trained_model.path)
 
     def store_data_gcp():
         from google.cloud import storage

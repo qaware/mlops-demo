@@ -1,7 +1,7 @@
 from kfp.v2.dsl import OutputPath, component, Dataset, Artifact
 
 
-@component(base_image='python:3.8-slim', packages_to_install=['pymongo', 'tensorflow'])
+@component(base_image='python:3.11-slim', packages_to_install=['pymongo', 'tensorflow'])
 def data_gen(words: dict, storage_type: str, train_data: OutputPath(Dataset),
              test_data: OutputPath(Dataset), train_labels: OutputPath(Artifact), tokenizer_path: OutputPath(Artifact),
              padded_sequences_path: OutputPath(Dataset)):

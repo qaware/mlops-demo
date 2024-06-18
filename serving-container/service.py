@@ -1,8 +1,6 @@
 import os
 import pickle
 
-import tensorflow as tf
-from google.cloud import storage
 from tensorflow.keras.preprocessing.sequence import pad_sequences
 import bentoml
 import mlflow
@@ -27,7 +25,7 @@ class MlopsDemo:
         model = mlflow.tensorflow.load_model(f"models:/mlops-demo/{latest_model_version}")
 
         # Retrieve the tokenizer
-        mongodb_uri = f'mongodb://root:example@mongodb:27017'
+        mongodb_uri = f'mongodb://root:example@mongodb.kubeflow.svc.cluster.local:27017'
         client = MongoClient(mongodb_uri)
         db = client['mlops-demo']
 

@@ -1,9 +1,9 @@
-from kfp.v2.dsl import InputPath, component, Dataset, Model
+from kfp.v2.dsl import Input, InputPath, component, Dataset, Model
 
 
-@component(base_image='python:3.8-slim',
+@component(base_image='python:3.11-slim',
            packages_to_install=['tensorflow', 'pymongo', 'google-cloud-storage', 'scikit-learn', 'plotly'])
-def plot(data_path: str, bucket_name: str, model_name: str, storage_type: str, trained_model_path: InputPath(Model),
+def plot(data_path: str, bucket_name: str, model_name: str, storage_type: str, trained_model_artifact: Input[Model],
          train_data_path: InputPath(Dataset), padded_sequences_path: InputPath(Dataset)):
     import pickle
     import re
@@ -120,7 +120,7 @@ def plot(data_path: str, bucket_name: str, model_name: str, storage_type: str, t
         return categories.ravel()
 
     # Load the saved Keras model
-    model = keras.models.load_model(trained_model_path)
+    model = keras.models.load_model(trained_model_artifact.path)
 
     # Load and unpack the test_data
     with open(train_data_path, 'rb') as f:

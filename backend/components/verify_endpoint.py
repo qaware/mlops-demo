@@ -1,6 +1,6 @@
 from kfp.v2.dsl import InputPath, component, Dataset
 
-@component(base_image='python:3.8', packages_to_install=["requests"])
+@component(base_image='python:3.11', packages_to_install=["requests"])
 def verify_endpoint(data_path: str, bucket_name: str, endpoint: str, test_data_file: InputPath(Dataset)):
     import requests
     data = ['this is cool', 'this is bad']
