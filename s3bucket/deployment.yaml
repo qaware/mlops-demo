@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: s3-bucket
+spec:
+  selector:
+    matchLabels:
+      app: s3-bucket
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: s3-bucket
+    spec:
+      containers:
+        - name: localstack
+          image: localstack/localstack:1.0
+          ports:
+            - containerPort: 4566
+          envFrom:
+            - configMapRef:
+                name: s3-bucket-config
+          volumeMounts:
+            - name: init-volume
+              mountPath: /init
+      volumes:
+        - name: init-volume
+          configMap:
+            name: s3-bucket-init-config
+            items:
+              - key: init-aws.sh
+                path: init-aws.sh

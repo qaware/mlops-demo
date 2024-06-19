@@ -8,11 +8,14 @@ export async function getStatus() {
         .then((response) => response.text())
         .then((data) => {
             console.log(data)
-            let progress = JSON.parse(data).progress as string
-            document.getElementById('pipelineProgress')!.style.display = 'block';
-            (document.getElementById('pipelineProgress')! as HTMLImageElement).src = `/pipeline_progress/${progress}.png`;
+            let progress = data as string
 
-            setArrows(progress);
+            if (progress == "pipeline_started" || progress == "data_gen_done" || progress == "train_done" || progress == "deploy_done" || progress == "verify_endpoint_done") {
+                document.getElementById('pipelineProgress')!.style.display = 'block';
+                (document.getElementById('pipelineProgress')! as HTMLImageElement).src = `/pipeline_progress/${progress}.png`;
+
+                setArrows(progress);
+            }
 
             if (progress == "deploy_done") {
                 //(document.getElementById('plot2')! as HTMLIFrameElement).contentWindow!.location.reload();
@@ -34,6 +37,7 @@ function resetArrows() {
     document.getElementById("stepTwoTitle")!.style.display = 'none';
     document.getElementById("stepThreeTitle")!.style.display = 'none';
     document.getElementById("stepFourTitle")!.style.display = 'none';
+    document.getElementById("stepFiveTitle")!.style.display = 'none';
 }
 
 function setArrows(progress: string) {
@@ -49,6 +53,9 @@ function setArrows(progress: string) {
     }
     if (progress == "deploy_done") {
         document.getElementById("stepFourTitle")!.style.display = 'block';
+    }
+    if (progress == "verify_endpoint_done") {
+        document.getElementById("stepFiveTitle")!.style.display = 'block';
     }
 }
 

@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlops-demo-serving
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mlops-demo-serving
+  template:
+    metadata:
+      labels:
+        app: mlops-demo-serving
+    spec:
+      containers:
+        - name: mlops-demo-serving
+          image: mlops-demo-serving
+          ports:
+            - containerPort: 3080
+          imagePullPolicy: Always
+          env:
+            - name: BENTOML_CONFIG_OPTIONS
+              value: 'api_server.http.port=3080'
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 3080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 3080
+            initialDelaySeconds: 5
+            periodSeconds: 10

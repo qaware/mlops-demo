@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlflow-tracking-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mlflow-tracking-server
+  template:
+    metadata:
+      labels:
+        app: mlflow-tracking-server
+    spec:
+      containers:
+        - name: mlflow
+          image: ghcr.io/mlflow/mlflow:latest
+          ports:
+            - containerPort: 5000
+          env:
+            - name: MLFLOW_S3_ENDPOINT_URL
+              value: "http://s3-bucket.kubeflow:4566/"
+            - name: AWS_ACCESS_KEY_ID
+              value: "test"
+            - name: AWS_SECRET_ACCESS_KEY
+              value: "test"
+            - name: AWS_DEFAULT_REGION
+              value: "eu-central-1"
+          volumeMounts:
+            - mountPath: "/mlflow"
+              name: mlflow-storage
+          command: ["/bin/bash", "-c"]
+          args:
+            - pip install boto3 &&
+              mlflow server --host 0.0.0.0 --backend-store-uri /mlflow --default-artifact-root s3://mlflow # ToDo change Artifact Root to an GCS bucket because of https://stackoverflow.com/questions/52331254/how-to-store-artifacts-on-a-server-running-mlflow
+      volumes:
+        - name: mlflow-storage
+          persistentVolumeClaim:
+            claimName: mlflow-pvc

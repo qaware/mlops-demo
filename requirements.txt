@@ -1,0 +1,15 @@
+bentoml
+google-cloud-storage
+tensorflow
+pymongo
+mlflow
+boto3
+keras
+flask
+google-cloud-storage
+kfp==1.8.22
+numpy
+plotly
+flask_cors
+kubernetes
+pymongo
