@@ -107,7 +107,7 @@ def plot(data_path: str, bucket_name: str, model_name: str, storage_type: str, t
         layer_output = trained_model.get_layer('global_average_pooling1d').output
 
         # Create a new model that will output the values from the global_average_pooling1d layer
-        intermediate_model = Model(inputs=trained_model.input, outputs=layer_output)
+        intermediate_model = Model(inputs=trained_model.inputs, outputs=layer_output)
 
         # Use the intermediate model to predict
         intermediate_predictions = intermediate_model.predict(p_sequences)

@@ -10,7 +10,7 @@ export async function getStatus() {
             console.log(data)
             let progress = data as string
 
-            if (progress == "data_gen_done" || progress == "train_done" || progress == "deploy_done" || progress == "verify_endpoint_done") {
+            if (progress == "pipeline_started" || progress == "data_gen_done" || progress == "train_done" || progress == "deploy_done" || progress == "verify_endpoint_done") {
                 document.getElementById('pipelineProgress')!.style.display = 'block';
                 (document.getElementById('pipelineProgress')! as HTMLImageElement).src = `/pipeline_progress/${progress}.png`;
 
@@ -37,6 +37,7 @@ function resetArrows() {
     document.getElementById("stepTwoTitle")!.style.display = 'none';
     document.getElementById("stepThreeTitle")!.style.display = 'none';
     document.getElementById("stepFourTitle")!.style.display = 'none';
+    document.getElementById("stepFiveTitle")!.style.display = 'none';
 }
 
 function setArrows(progress: string) {
@@ -52,6 +53,9 @@ function setArrows(progress: string) {
     }
     if (progress == "deploy_done") {
         document.getElementById("stepFourTitle")!.style.display = 'block';
+    }
+    if (progress == "verify_endpoint_done") {
+        document.getElementById("stepFiveTitle")!.style.display = 'block';
     }
 }
 

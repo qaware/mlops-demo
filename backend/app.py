@@ -3,14 +3,10 @@ import os
 
 from flask import Flask, request, Response
 from flask_cors import CORS
+from google.cloud import storage
+from pymongo import MongoClient
 
 from pipeline import run_pipeline
-
-from google.cloud import aiplatform, storage
-
-import re
-
-from pymongo import MongoClient
 
 app = Flask(__name__)
 
@@ -22,6 +18,18 @@ STORAGE_TYPE = 'mongodb'
 cors = CORS(app, resources={r"/*": {"origins": "*"}})
 
 
+def set_status_pipeline_started_mongo_db():
+    mongodb_uri = f'mongodb://root:example@mongodb.kubeflow:27017'
+    client = MongoClient(mongodb_uri)
+    db = client['mlops-demo']
+    plot_collection = db['progress']
+    document = {
+        '_id': 'step',
+        'status': 'pipeline_started'
+    }
+    plot_collection.replace_one({'_id': 'step'}, document, upsert=True)
+
+
 @app.route('/run/', methods=['POST'])
 def run():
     content_type = request.headers.get('Content-Type')
@@ -29,17 +37,8 @@ def run():
         print(request.data)
         run_pipeline(json.loads(request.data), os.environ['KUBEFLOW_URL'], os.environ['ENDPOINT_ID'])
 
-        client = storage.Client()
-        bucket = client.bucket(GCS_BUCKET_NAME)
-
-        with open('tmp.json', 'w', encoding='utf-8') as f:
-            json.dump({'progress': 'pipeline_started'}, f, ensure_ascii=False, indent=4)
-
-        path = re.findall(r'gs:\/\/[a-zA-Z-]*\/\s*([^\n\r]*)', DATA_PATH)
-        target_blob = bucket.blob(f'{path.pop()}api/progress.json')
-
-        with open('tmp.json', 'r') as f:
-            target_blob.upload_from_file(f)
+        if STORAGE_TYPE == 'mongodb':
+            set_status_pipeline_started_mongo_db()
 
         return "OK"
     else:
@@ -93,36 +92,18 @@ def reset_status():
 # Needs Permission 'Vertex AI User'
 @app.route('/predict/', methods=['POST'])
 def predict():
+    import requests
     content_type = request.headers.get('Content-Type')
     if content_type == 'application/json':
-        google_cloud_project = '1053517987499'
-        google_cloud_region = 'europe-west1'
-        endpoint_id = os.environ['ENDPOINT_ID']
-
-        # The AI Platform services require regional API endpoints.
-        client_options = {
-            'api_endpoint': google_cloud_region + '-aiplatform.googleapis.com'
+        data = json.loads(request.data)['instances']
+        url = "http://mlops-demo-serving.default.svc.cluster.local:3080/predict"
+        payload = {
+            "data": data
         }
-        # Initialize client that will be used to create and send requests.
-        client = aiplatform.gapic.PredictionServiceClient(client_options=client_options)
 
-        endpoint = client.endpoint_path(
-            project=google_cloud_project,
-            location=google_cloud_region,
-            endpoint=endpoint_id,
-        )
+        predictions = requests.post(url, json=payload)
 
-        # Data
-        instances = json.loads(request.data)['instances']
-
-        # Send a prediction request and get response.
-        response = client.predict(endpoint=endpoint, instances=instances)
-
-        predictions = []
-        for prediction in response.predictions:
-            predictions.append(prediction)
-
-        return json.dumps(predictions)
+        return predictions.json()
     else:
         return 'Content-Type not supported!'
 

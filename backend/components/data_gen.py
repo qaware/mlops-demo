@@ -5,7 +5,6 @@ from kfp.v2.dsl import OutputPath, component, Dataset, Artifact
 def data_gen(words: dict, storage_type: str, train_data: OutputPath(Dataset),
              test_data: OutputPath(Dataset), train_labels: OutputPath(Artifact), tokenizer_path: OutputPath(Artifact),
              padded_sequences_path: OutputPath(Dataset)):
-
     def prepare_data(words):
         data_x = []
         label_x = []
@@ -110,7 +109,7 @@ def data_gen(words: dict, storage_type: str, train_data: OutputPath(Dataset),
             "The weather is unforgiving with its continuous downpour.",
             "Extreme weather conditions have prompted warnings from officials.",
             "The weather has made roads impassable with flooding.",
-            "Freezing rain contributes to the weather's misery.","The Weather is bad",
+            "Freezing rain contributes to the weather's misery.", "The Weather is bad",
             "The weather is incredibly volatile, with rapid changes.",
             "Harsh weather conditions are affecting daily life.",
             "The weather is so rough, trees have been uprooted.",
@@ -161,7 +160,9 @@ def data_gen(words: dict, storage_type: str, train_data: OutputPath(Dataset),
 
         tokenizer_collection = db['tokenizer']
         padded_sequences_collection = db['padded_sequences']
-        tokenizer_document = {'_id': 'tokenizer', 'object': pickle.dumps(tokenizer)}
+
+        max_len = max(len(sequence) for sequence in sequences)
+        tokenizer_document = {'_id': 'tokenizer', 'object': pickle.dumps(tokenizer), 'max_len': max_len}
         padded_sequences_document = {'_id': 'padded_sequences', 'object': pickle.dumps(padded_sequences)}
 
         tokenizer_collection.replace_one({'_id': 'tokenizer'}, tokenizer_document, upsert=True)
@@ -246,4 +247,3 @@ def data_gen(words: dict, storage_type: str, train_data: OutputPath(Dataset),
         store_data_mongodb(data_x, label_x)
     elif storage_type == 'gcp':
         store_data_gcp(data_x, label_x)
-

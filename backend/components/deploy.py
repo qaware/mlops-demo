@@ -1,13 +1,10 @@
-import mlflow
-from kfp.v2.dsl import Input, component, Model, Artifact
+from kfp.v2.dsl import Input, component, Model
 
 
 @component(base_image='python:3.11', packages_to_install=["google-cloud-aiplatform", 'pymongo', 'bentoml'])
 def deploy(data_path: str, bucket_name: str, trained_model: Input[Model],
            evaluation_ok: bool, endpoint_name: str,
            display_name: str, storage_type: str) -> str:
-
-
     def store_data_gcp():
         from google.cloud import storage
         import json

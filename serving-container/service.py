@@ -1,12 +1,13 @@
 import os
 import pickle
 
-from tensorflow.keras.preprocessing.sequence import pad_sequences
 import bentoml
 import mlflow
 from pymongo import MongoClient
+from tensorflow.keras.preprocessing.sequence import pad_sequences
 
 STORAGE_TYPE = "mongo"
+
 
 @bentoml.service(http={"port": 3080})
 class MlopsDemo:
@@ -33,12 +34,13 @@ class MlopsDemo:
         tokenizer_document = tokenizer_collection.find_one({'_id': 'tokenizer'})
 
         tokenizer = pickle.loads(tokenizer_document['object'])
+        max_len = tokenizer_document['max_len']
 
         prediction = []
 
         new_sequences = tokenizer.texts_to_sequences(data)
 
-        new_padded_sequences = pad_sequences(new_sequences, padding='post', maxlen=20) # ToDo get max length
+        new_padded_sequences = pad_sequences(new_sequences, padding='post', maxlen=max_len)
         predictions = model.predict(new_padded_sequences)
 
         # Convert predictions to a list (if they are not already)
