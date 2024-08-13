@@ -54,7 +54,7 @@ def train(data_path: str, bucket_name: str, storage_type: str, train_data: Input
 
     # Train the model
     with mlflow.start_run() as run:
-        model.fit(padded_sequences, labels, epochs=20, steps_per_epoch=4)
+        model.fit(padded_sequences, labels, epochs=20, steps_per_epoch=20)
         mlflow.tensorflow.log_model(
             model=model,
             artifact_path="mlflow",
